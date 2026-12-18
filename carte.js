@@ -1,10 +1,12 @@
-/* Carte des mosquées, WC, restaurants et monuments. Données © OpenStreetMap (ODbL). */
+/* Carte des mosquées, WC, restaurants, monuments, pharmacies et banques. Données © OpenStreetMap (ODbL). */
 const CARTE = (() => {
   const TYPES = {
     mosquee: {n: 'Mosquées', un: 'Mosquée', c: '#0a7a52', d: 'M4 20v-8c0-4 8-4 8-8 0 4 8 4 8 8v8zM10 20v-4a2 2 0 0 1 4 0v4'},
     wc: {n: 'WC publics', un: 'WC public', c: '#1f5fc4', d: 'M3 7l3 10 3-8 3 8 3-10M22 9a3 3 0 1 0 0 6'},
     resto: {n: 'Restaurants', un: 'Restaurant', c: '#cf1f63', d: 'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-4 9h4'},
-    monument: {n: 'Monuments', un: 'Monument', c: '#8a5200', d: 'M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M3 10l9-6 9 6z'}
+    monument: {n: 'Monuments', un: 'Monument', c: '#8a5200', d: 'M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M3 10l9-6 9 6z'},
+    pharmacie: {n: 'Pharmacies', un: 'Pharmacie', c: '#6d3fb0', d: 'M12 4v16M4 12h16'},
+    argent: {n: 'Banques, DAB', un: 'Banque ou distributeur', c: '#3b4a54', d: 'M3 6h18v12H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h0M18 12h0'}
   };
   /* Zone : sud, ouest, nord, est */
   const ZONES = {Tanger: [35.715, -5.95, 35.835, -5.735], Asilah: [35.445, -6.06, 35.485, -6.0], Chefchaouen: [35.155, -5.29, 35.19, -5.24], 'Tétouan': [35.545, -5.41, 35.6, -5.33]};
@@ -18,24 +20,24 @@ const CARTE = (() => {
     const vu = new Set(), r = [];
     for (const e of els) {
       const t = e.tags || {}, la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon; if (la == null) continue;
-      const k = t.amenity === 'toilets' ? 'wc' : t.amenity === 'place_of_worship' ? 'mosquee' : /^(restaurant|fast_food)$/.test(t.amenity) ? 'resto' : 'monument';
-      const n = t['name:fr'] || (/[a-z]/i.test(t.name || '') ? t.name : '') || t['name:en'] || t.name || '';
+      const k = t.amenity === 'toilets' ? 'wc' : t.amenity === 'place_of_worship' ? 'mosquee' : t.amenity === 'pharmacy' ? 'pharmacie' : /^(bank|atm)$/.test(t.amenity) ? 'argent' : /^(restaurant|fast_food)$/.test(t.amenity) ? 'resto' : 'monument';
+      const n = t.amenity === 'atm' ? 'Distributeur' + (t.operator ? ' ' + t.operator : '') : t['name:fr'] || (/[a-z]/i.test(t.name || '') ? t.name : '') || t['name:en'] || t.name || '';
       const id = k + n + la.toFixed(k === 'wc' ? 5 : 3) + lo.toFixed(k === 'wc' ? 5 : 3); if (vu.has(id)) continue; vu.add(id);
-      const i = {}; for (const [a, b] of [['h', 'opening_hours'], ['q', 'cuisine'], ['f', 'fee'], ['a', 'access'], ['r', 'wheelchair'], ['fem', 'female'], ['hom', 'male']]) if (t[b]) i[a] = t[b];
+      const i = {}; for (const [a, b] of [['h', 'opening_hours'], ['q', 'cuisine'], ['f', 'fee'], ['a', 'access'], ['r', 'wheelchair'], ['fem', 'female'], ['hom', 'male'], ['dab', 'atm']]) if (t[b]) i[a] = t[b];
       r.push([k, +la.toFixed(5), +lo.toFixed(5), n, i]);
     }
     return r;
   }
-  const lire = z => { try { return JSON.parse(localStorage.getItem('carte-' + z)); } catch { return null; } };
+  const lire = z => { try { return JSON.parse(localStorage.getItem('carte2-' + z)); } catch { return null; } };
   async function telecharger(z) {
     const b = `(${ZONES[z].join(',')})`;
-    const q = `[out:json][timeout:40];(nwr[amenity=toilets][access!=private]${b};nwr[amenity=place_of_worship][religion=muslim]${b};nwr[amenity~"^(restaurant|fast_food)$"][name]${b};nwr[historic][name]${b};nwr[tourism~"^(museum|attraction|viewpoint)$"][name]${b};);out center tags;`;
+    const q = `[out:json][timeout:40];(nwr[amenity=toilets][access!=private]${b};nwr[amenity=place_of_worship][religion=muslim]${b};nwr[amenity~"^(restaurant|fast_food)$"][name]${b};nwr[amenity~"^(pharmacy|bank|atm)$"]${b};nwr[historic][name]${b};nwr[tourism~"^(museum|attraction|viewpoint)$"][name]${b};);out center tags;`;
     for (const s of SERVEURS) {
       const c = new AbortController(), m = setTimeout(() => c.abort(), 30000);
       try {
         const r = await fetch(s, {method: 'POST', body: new URLSearchParams({data: q}), signal: c.signal}); if (!r.ok) continue;
         const j = await r.json(); if (!j.elements?.length) continue;
-        const p = ranger(j.elements); try { localStorage.setItem('carte-' + z, JSON.stringify({d: Date.now(), p})); } catch {}
+        const p = ranger(j.elements); try { localStorage.setItem('carte2-' + z, JSON.stringify({d: Date.now(), p})); } catch {}
         return p;
       } catch {} finally { clearTimeout(m); }
     }
@@ -61,6 +63,7 @@ const CARTE = (() => {
     const i = p[4] || {}, r = [];
     if (i.q === 'café') r.push('café'); else if (i.q) r.push('Cuisine ' + i.q.split(';').map(x => CUIS[x.trim()] || x.trim().replace(/_/g, ' ')).join(', '));
     if (p[0] === 'wc') { if (i.f) r.push(i.f === 'no' ? 'gratuit' : 'payant'); if (i.a === 'customers') r.push('réservé aux clients'); }
+    if (p[0] === 'argent' && i.dab === 'yes') r.push('avec distributeur');
     if (i.r === 'yes') r.push('accessible en fauteuil');
     if (i.h) r.push('horaires : ' + (i.h === '24/7' ? 'jour et nuit' : i.h));
     const t = r.join(', '); return t ? t[0].toUpperCase() + t.slice(1) : '';
@@ -74,7 +77,7 @@ const CARTE = (() => {
     const l = choisis();
     if (calque) {
       calque.clearLayers();
-      l.forEach(([p, i]) => L.marker([p[1], p[2]], {title: nom(p), alt: nom(p), zIndexOffset: p[0] === 'resto' ? 0 : 500, icon: L.divIcon({className: 'pt pt-' + p[0], html: signe(p[0]), iconSize: [28, 28]})})
+      l.forEach(([p, i]) => L.marker([p[1], p[2]], {title: nom(p), alt: nom(p), zIndexOffset: /resto|pharmacie|argent/.test(p[0]) ? 0 : 500, icon: L.divIcon({className: 'pt pt-' + p[0], html: signe(p[0]), iconSize: [28, 28]})})
         .bindPopup(() => `<b>${e(nom(p))}</b><br>${TYPES[p[0]].un}${moi ? ', à ' + dist(metres(p)) : ''}${details(p) ? '<br>' + e(details(p)) : ''}<br><a href="${yaller(p)}" target="_blank" rel="noopener">Y aller à pied</a>`).addTo(calque)._n = i);
     }
     const c = carte ? carte.getCenter() : null, ref = moi || (c ? [c.lat, c.lng] : CENTRE[zone]), a = moi; moi = ref;
@@ -98,7 +101,7 @@ const CARTE = (() => {
   <p id="c-etat" class="note" role="status" hidden></p><div id="plan" aria-label="Carte"></div>
   <div class="row" style="margin:12px 0 28px"><button class="b r" data-carte="moi">Autour de moi</button><button class="b l" data-carte="ville">Voir toute la ville</button><button class="b l" data-carte="maj">Actualiser les lieux</button></div>
   <h3 id="c-titre"></h3><ul id="c-liste"></ul><button class="b l" id="c-plus" data-carte="plus"></button>
-  <div class="note"><p><b>Mosquées.</b> Ce sont toutes celles que nous avons repérées sur OpenStreetMap. Beaucoup n’y ont pas de nom, et une petite salle de quartier peut manquer. Pour la prière du vendredi, demandez sur place laquelle fait la khoutba.</p></div><div class="note"><p><b>Trouver des toilettes.</b> Les WC publics sont rares et pas toujours ouverts. Pensez aussi aux mosquées, aux cafés en prenant une boisson, aux centres commerciaux, à la gare et aux stations-service. Gardez des mouchoirs et quelques pièces.</p></div>
+  <div class="note"><p><b>Mosquées.</b> Ce sont toutes celles que nous avons repérées sur OpenStreetMap. Beaucoup n’y ont pas de nom, et une petite salle de quartier peut manquer. Pour la prière du vendredi, demandez sur place laquelle fait la khoutba.</p></div><div class="note"><p><b>Pharmacies.</b> La nuit et le dimanche, beaucoup sont fermées : cherchez en vitrine la liste des pharmacies de garde.</p><p><b>Distributeurs.</b> Les agences bancaires en ont souvent un, mais ce n’est pas confirmé ici. Choisissez un distributeur collé à une banque, en journée, et refusez la conversion en euros proposée à l’écran.</p></div><div class="note"><p><b>Trouver des toilettes.</b> Les WC publics sont rares et pas toujours ouverts. Pensez aussi aux mosquées, aux cafés en prenant une boisson, aux centres commerciaux, à la gare et aux stations-service. Gardez des mouchoirs et quelques pièces.</p></div>
   <p class="dim">Lieux et carte : contributeurs OpenStreetMap. Des adresses peuvent manquer ou avoir fermé, et certains restaurants servent de l’alcool. Les zones déjà regardées restent visibles hors connexion.</p>`;
   function ouvrir(o) {
     outils = o; fermer(); tout = false;
@@ -117,7 +120,7 @@ const CARTE = (() => {
   function fermer() { if (carte) { carte.remove(); carte = calque = rond = null; } }
   function clic(b) {
     const d = b.dataset;
-    if (d.type) { if (actifs.size === 4) { actifs.clear(); actifs.add(d.type); } else if (actifs.has(d.type)) { actifs.delete(d.type); if (!actifs.size) Object.keys(TYPES).forEach(k => actifs.add(k)); } else actifs.add(d.type); dessiner(); }
+    if (d.type) { if (actifs.size === Object.keys(TYPES).length) { actifs.clear(); actifs.add(d.type); } else if (actifs.has(d.type)) { actifs.delete(d.type); if (!actifs.size) Object.keys(TYPES).forEach(k => actifs.add(k)); } else actifs.add(d.type); dessiner(); }
     else if (d.carte === 'ville') { if (carte) { const l = choisis().map(x => [x[0][1], x[0][2]]); if (l.length) { carte.fitBounds(l, {padding: [24, 24], animate: false}); $('#plan').scrollIntoView({block: 'center'}); } } }
     else if (d.zone) { zone = d.zone; moi = null; rond?.remove(); tout = false; document.querySelectorAll('[data-zone]').forEach(x => x.setAttribute('aria-pressed', x.dataset.zone === zone)); const [la, lo, z] = CENTRE[zone]; carte?.setView([la, lo], z, {animate: false}); charger(); }
     else if (d.carte === 'moi') placer(); else if (d.carte === 'maj') charger(true); else if (d.carte === 'plus') { tout = true; trier(); }

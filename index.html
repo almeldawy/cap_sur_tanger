@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cap sur Tanger</title>
-<meta name="claude:search" content="Carnet de voyage familial de Clichy-sous-Bois à Tanger. On y règle ses dates, son programme jour par jour, son budget, ses listes et ses dépenses, et on y consulte les horaires de prière avec rappels et une carte des mosquées, toilettes, restaurants et monuments. Appli web blanche, bleu mer et rose bougainvillier, avec une illustration de la médina. Aussi : guide de voyage, planificateur de vacances, city guide Tanger.">
+<meta name="claude:search" content="Carnet de voyage familial de Clichy-sous-Bois à Tanger. On y règle ses dates, son programme jour par jour, son budget, ses listes et ses dépenses, et on y consulte les horaires de prière avec rappels et une carte des mosquées, toilettes, restaurants, monuments, pharmacies et banques. Appli web blanche, bleu mer et rose bougainvillier, avec une illustration de la médina. Aussi : guide de voyage, planificateur de vacances, city guide Tanger.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Préparer et vivre notre voyage en famille à Tanger">
 <link rel="stylesheet" href="leaflet/leaflet.css">
@@ -73,8 +73,8 @@ nav{position:fixed;inset:auto 0 0;z-index:9;background:var(--bg);border-top:1px 
 .lieu{border-top:3px solid var(--mer);padding-top:12px}.lieu h3{flex:1}.lieu .i[aria-pressed=true]{color:var(--rose)}.lieu .i[aria-pressed=true] svg{fill:currentColor}.faits{margin:8px 0;padding:0;list-style:none;font-size:.94rem}
 .carte svg{display:block;width:100%;height:auto;border-radius:12px}.sea{fill:light-dark(#8fd0dc,#0d5468)}.land{fill:light-dark(#f7efdc,#264a45)}.carte text{font:600 23px Figtree,sans-serif;fill:var(--ink)}.carte .mer{font:600 25px "Reem Kufi",sans-serif;fill:light-dark(#0a5f78,#a9e3ee)}
 #plan{height:min(68vh,560px);border-radius:12px;background:light-dark(#8fd0dc,#0d5468);z-index:0;isolation:isolate;font:inherit}#plan .leaflet-popup-content{font:1rem/1.5 Figtree,sans-serif;color:#0c2b35}#plan .leaflet-popup-content a{color:#0a5f78;font-weight:700}#plan .leaflet-bar a{width:44px;height:44px;line-height:44px;color:#0c2b35;background:#fff}
-.pt{border-radius:50%;border:2px solid #fff;display:grid;place-items:center;box-shadow:0 1px 3px #0007}.pt svg,.types svg,#c-liste i svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.pt-mosquee{background:#0a7a52}.pt-wc{background:#1f5fc4}.pt-resto{background:#cf1f63}.pt-monument{background:#8a5200}.loin .pt-resto{border:8px solid transparent;background-clip:padding-box;box-shadow:none}.loin .pt-resto svg{display:none}.ville .pt-mosquee{border:7px solid transparent;background-clip:padding-box;box-shadow:none}.ville .pt-mosquee svg{display:none}
-.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin-bottom:12px}.types button{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border:2px solid var(--c);border-radius:10px;background:var(--bg);font-weight:600;font-size:.94rem;text-align:left}.types span{flex:1}.types i,#c-liste i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);display:grid;place-items:center}.types [aria-pressed=false]{opacity:.55;border-color:var(--trait)}
+.pt{border-radius:50%;border:2px solid #fff;display:grid;place-items:center;box-shadow:0 1px 3px #0007}.pt svg,.types svg,#c-liste i svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.pt-mosquee{background:#0a7a52}.pt-wc{background:#1f5fc4}.pt-resto{background:#cf1f63}.pt-monument{background:#8a5200}.pt-pharmacie{background:#6d3fb0}.pt-argent{background:#3b4a54}.loin .pt-resto,.loin .pt-pharmacie,.loin .pt-argent{border:8px solid transparent;background-clip:padding-box;box-shadow:none}.loin .pt-resto svg,.loin .pt-pharmacie svg,.loin .pt-argent svg{display:none}.ville .pt-mosquee{border:7px solid transparent;background-clip:padding-box;box-shadow:none}.ville .pt-mosquee svg{display:none}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin-bottom:12px}.types button{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px;border:2px solid var(--c);border-radius:10px;background:var(--bg);font-weight:600;font-size:.875rem;text-align:left;font-family:inherit}.types span{flex:1}.types i,#c-liste i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);display:grid;place-items:center}.types [aria-pressed=false]{opacity:.55;border-color:var(--trait)}
 #c-liste{list-style:none;padding:0;margin:10px 0}#c-liste li{display:flex;gap:12px;align-items:center;border-top:1px solid var(--trait);padding:8px 0}#c-liste span{flex:1}#c-liste button{display:block;border:0;background:none;padding:4px 0;min-height:32px;font-weight:600;text-align:left}#c-liste small{display:block}#c-liste a{padding:10px 0;font-weight:600;flex:none}
 .coche{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--trait);font-weight:400;font-size:1rem}.coche:has(:checked) span{text-decoration:line-through;color:var(--dim)}.coche span{flex:1}
 .jauge{height:12px;border-radius:6px;background:var(--pale);overflow:hidden;margin:8px 0}.jauge i{display:block;height:100%;background:var(--rosef)}
@@ -98,10 +98,10 @@ nav{position:fixed;inset:auto 0 0;z-index:9;background:var(--bg);border-top:1px 
 <a href="#prieres"><svg class="ic"><path d="M4 21V11c0-4 8-4 8-8 0 4 8 4 8 8v10zM10 21v-5a2 2 0 0 1 4 0v5"/></svg>Prières</a>
 </div></nav>
 <div id="avis" role="status" hidden></div>
-<script src="donnees.js?v=8"></script>
+<script src="donnees.js?v=9"></script>
 <script src="leaflet/leaflet.js"></script>
-<script src="points.js?v=8"></script>
-<script src="carte.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="points.js?v=9"></script>
+<script src="carte.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
