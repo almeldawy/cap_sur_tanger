@@ -50,7 +50,7 @@ const CARTE = (() => {
     etat('Recherche de la liste complète…');
     const p = await telecharger(z); if (n !== tour || !$('#plan')) return;
     if (p) { points = p; dessiner(); }
-    etat(p ? '' : points.length ? m ? 'Mise à jour impossible pour l’instant : les derniers lieux connus restent affichés.' : 'Sélection de lieux du centre. La liste complète se chargera quand le serveur OpenStreetMap répondra.' : 'Les lieux n’ont pas pu être chargés. Vérifiez la connexion, puis touchez « Actualiser les lieux ».');
+    etat(p ? '' : points.length ? m ? 'Mise à jour impossible pour l’instant : les derniers lieux connus restent affichés.' : 'Lieux enregistrés dans l’appli, relevés le 18 décembre 2026.' : 'Les lieux n’ont pas pu être chargés. Vérifiez la connexion, puis touchez « Actualiser les lieux ».');
   }
   function etat(t) { const e = $('#c-etat'); if (!e) return; e.textContent = t || (outils.apercu ? 'Aperçu : les rues et votre position s’affichent sur le site en ligne.' : ''); e.hidden = !e.textContent; }
   const metres = p => { const R = Math.PI / 180, x = (p[2] - moi[1]) * R * Math.cos(moi[0] * R), y = (p[1] - moi[0]) * R; return Math.sqrt(x * x + y * y) * 6371000; };
@@ -96,9 +96,9 @@ const CARTE = (() => {
   const html = () => `<h2>Carte des lieux utiles</h2><div class="filtres" id="c-zones" style="margin-top:14px">${Object.keys(ZONES).map(z => `<button data-zone="${z}" aria-pressed="${z === zone}">${z}</button>`).join('')}</div>
   <div class="types">${Object.entries(TYPES).map(([k, t]) => `<button data-type="${k}" aria-pressed="true" style="--c:${t.c}"><i>${signe(k)}</i><span>${t.n}</span><b></b></button>`).join('')}</div>
   <p id="c-etat" class="note" role="status" hidden></p><div id="plan" aria-label="Carte"></div>
-  <div class="row" style="margin:12px 0 28px"><button class="b r" data-carte="moi">Autour de moi</button><button class="b l" data-carte="maj">Actualiser les lieux</button></div>
+  <div class="row" style="margin:12px 0 28px"><button class="b r" data-carte="moi">Autour de moi</button><button class="b l" data-carte="ville">Voir toute la ville</button><button class="b l" data-carte="maj">Actualiser les lieux</button></div>
   <h3 id="c-titre"></h3><ul id="c-liste"></ul><button class="b l" id="c-plus" data-carte="plus"></button>
-  <div class="note"><p><b>Trouver des toilettes.</b> Les WC publics sont rares et pas toujours ouverts. Pensez aussi aux mosquées, aux cafés en prenant une boisson, aux centres commerciaux, à la gare et aux stations-service. Gardez des mouchoirs et quelques pièces.</p></div>
+  <div class="note"><p><b>Mosquées.</b> Ce sont toutes celles que nous avons repérées sur OpenStreetMap. Beaucoup n’y ont pas de nom, et une petite salle de quartier peut manquer. Pour la prière du vendredi, demandez sur place laquelle fait la khoutba.</p></div><div class="note"><p><b>Trouver des toilettes.</b> Les WC publics sont rares et pas toujours ouverts. Pensez aussi aux mosquées, aux cafés en prenant une boisson, aux centres commerciaux, à la gare et aux stations-service. Gardez des mouchoirs et quelques pièces.</p></div>
   <p class="dim">Lieux et carte : contributeurs OpenStreetMap. Des adresses peuvent manquer ou avoir fermé, et certains restaurants servent de l’alcool. Les zones déjà regardées restent visibles hors connexion.</p>`;
   function ouvrir(o) {
     outils = o; fermer(); tout = false;
@@ -107,7 +107,7 @@ const CARTE = (() => {
       carte = L.map('plan', {scrollWheelZoom: false}).setView([la, lo], zm);
       if (!o.apercu) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, crossOrigin: true, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(carte);
       calque = L.layerGroup().addTo(carte);
-      const g = () => $('#plan')?.classList.toggle('loin', carte.getZoom() < 16); carte.on('zoomend', g); g();
+      const g = () => $('#plan')?.classList.toggle('loin', carte.getZoom() < 16), $('#plan')?.classList.toggle('ville', carte.getZoom() < 14); carte.on('zoomend', g); g();
       carte.on('moveend', () => { if (!moi && $('#plan')) { clearTimeout(ouvrir.t); ouvrir.t = setTimeout(() => $('#plan') && trier(), 250); } });
     }
     charger();
@@ -118,6 +118,7 @@ const CARTE = (() => {
   function clic(b) {
     const d = b.dataset;
     if (d.type) { if (actifs.size === 4) { actifs.clear(); actifs.add(d.type); } else if (actifs.has(d.type)) { actifs.delete(d.type); if (!actifs.size) Object.keys(TYPES).forEach(k => actifs.add(k)); } else actifs.add(d.type); dessiner(); }
+    else if (d.carte === 'ville') { if (carte) { const l = choisis().map(x => [x[0][1], x[0][2]]); if (l.length) { carte.fitBounds(l, {padding: [24, 24], animate: false}); $('#plan').scrollIntoView({block: 'center'}); } } }
     else if (d.zone) { zone = d.zone; moi = null; rond?.remove(); tout = false; document.querySelectorAll('[data-zone]').forEach(x => x.setAttribute('aria-pressed', x.dataset.zone === zone)); const [la, lo, z] = CENTRE[zone]; carte?.setView([la, lo], z, {animate: false}); charger(); }
     else if (d.carte === 'moi') placer(); else if (d.carte === 'maj') charger(true); else if (d.carte === 'plus') { tout = true; trier(); }
     else if (d.point && carte) { const p = points[d.point]; carte.setView([p[1], p[2]], 18, {animate: false}); calque.eachLayer(m => m._n === +d.point && m.openPopup()); $('#plan').scrollIntoView({block: 'center'}); }
