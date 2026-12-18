@@ -1,5 +1,5 @@
 /* Hors ligne. Changez le numéro à chaque mise à jour du site. */
-const V='tanger-4',F=['./','index.html','donnees.js','app.js','carte.js','leaflet/leaflet.js','leaflet/leaflet.css','manifest.webmanifest','icone-192.png','icone-512.png'];
+const V='tanger-5',F=['./','index.html','donnees.js','app.js','carte.js','points.js','leaflet/leaflet.js','leaflet/leaflet.css','manifest.webmanifest','icone-192.png','icone-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(x=>new Request(x,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('tanger-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||r.headers.has('range'))return;const u=new URL(r.url);

@@ -45,21 +45,21 @@ const CARTE = (() => {
   async function charger(force) {
     const n = ++tour, z = zone, m = lire(z);
     points = m?.p || base(z); dessiner();
-    const vieux = !m ? !base(z).length : Date.now() - m.d > 30 * 864e5;
+    const vieux = !m || Date.now() - m.d > 30 * 864e5;
     if (outils.apercu || !(force || vieux)) return etat();
-    etat('Recherche des lieux…');
+    etat('Recherche de la liste complète…');
     const p = await telecharger(z); if (n !== tour || !$('#plan')) return;
     if (p) { points = p; dessiner(); }
-    etat(p ? '' : points.length ? 'Mise à jour impossible pour l’instant : les derniers lieux connus restent affichés.' : 'Les lieux n’ont pas pu être chargés. Vérifiez la connexion, puis touchez « Actualiser les lieux ».');
+    etat(p ? '' : points.length ? m ? 'Mise à jour impossible pour l’instant : les derniers lieux connus restent affichés.' : 'Sélection de lieux du centre. La liste complète se chargera quand le serveur OpenStreetMap répondra.' : 'Les lieux n’ont pas pu être chargés. Vérifiez la connexion, puis touchez « Actualiser les lieux ».');
   }
   function etat(t) { const e = $('#c-etat'); if (!e) return; e.textContent = t || (outils.apercu ? 'Aperçu : les rues et votre position s’affichent sur le site en ligne.' : ''); e.hidden = !e.textContent; }
   const metres = p => { const R = Math.PI / 180, x = (p[2] - moi[1]) * R * Math.cos(moi[0] * R), y = (p[1] - moi[0]) * R; return Math.sqrt(x * x + y * y) * 6371000; };
   const dist = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
-  const nom = p => p[3] || (p[0] === 'mosquee' ? 'Mosquée (nom non renseigné)' : TYPES[p[0]].un);
+  const nom = p => p[3] || (p[0] === 'mosquee' ? 'Mosquée' : TYPES[p[0]].un);
   const CUIS = {moroccan: 'marocaine', seafood: 'poisson', fish: 'poisson', pizza: 'pizza', burger: 'burger', sandwich: 'sandwich', chicken: 'poulet', italian: 'italienne', spanish: 'espagnole', mediterranean: 'méditerranéenne', french: 'française', kebab: 'kebab', asian: 'asiatique', chinese: 'chinoise', japanese: 'japonaise', sushi: 'sushi', syrian: 'syrienne', lebanese: 'libanaise', turkish: 'turque', indian: 'indienne', international: 'internationale', regional: 'régionale', grill: 'grillades', tapas: 'tapas', arab: 'arabe', barbecue: 'grillades'};
   function details(p) {
     const i = p[4] || {}, r = [];
-    if (i.q) r.push('Cuisine ' + i.q.split(';').map(x => CUIS[x.trim()] || x.trim().replace(/_/g, ' ')).join(', '));
+    if (i.q === 'café') r.push('café'); else if (i.q) r.push('Cuisine ' + i.q.split(';').map(x => CUIS[x.trim()] || x.trim().replace(/_/g, ' ')).join(', '));
     if (p[0] === 'wc') { if (i.f) r.push(i.f === 'no' ? 'gratuit' : 'payant'); if (i.a === 'customers') r.push('réservé aux clients'); }
     if (i.r === 'yes') r.push('accessible en fauteuil');
     if (i.h) r.push('horaires : ' + (i.h === '24/7' ? 'jour et nuit' : i.h));
@@ -98,8 +98,8 @@ const CARTE = (() => {
   <p id="c-etat" class="note" role="status" hidden></p><div id="plan" aria-label="Carte"></div>
   <div class="row" style="margin:12px 0 28px"><button class="b r" data-carte="moi">Autour de moi</button><button class="b l" data-carte="maj">Actualiser les lieux</button></div>
   <h3 id="c-titre"></h3><ul id="c-liste"></ul><button class="b l" id="c-plus" data-carte="plus"></button>
-  <div class="note"><p><b>Trouver des toilettes.</b> Peu de WC publics sont signalés à Tanger. Pensez aussi aux mosquées, aux cafés en prenant une boisson, aux centres commerciaux, à la gare et aux stations-service. Gardez des mouchoirs et quelques pièces.</p></div>
-  <p class="dim">Lieux et carte : contributeurs OpenStreetMap. Des adresses peuvent manquer ou avoir fermé. Les zones déjà regardées restent visibles hors connexion.</p>`;
+  <div class="note"><p><b>Trouver des toilettes.</b> Les WC publics sont rares et pas toujours ouverts. Pensez aussi aux mosquées, aux cafés en prenant une boisson, aux centres commerciaux, à la gare et aux stations-service. Gardez des mouchoirs et quelques pièces.</p></div>
+  <p class="dim">Lieux et carte : contributeurs OpenStreetMap. Des adresses peuvent manquer ou avoir fermé, et certains restaurants servent de l’alcool. Les zones déjà regardées restent visibles hors connexion.</p>`;
   function ouvrir(o) {
     outils = o; fermer(); tout = false;
     if (window.L) {
