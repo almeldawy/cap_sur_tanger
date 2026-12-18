@@ -17,7 +17,9 @@ const DEFAUT = {
 const fusion = o => ({...structuredClone(DEFAUT), ...o, prieres: {...DEFAUT.prieres, ...(o.prieres || {})}, ajust: {...DEFAUT.ajust, ...(o.ajust || {})}});
 let S = structuredClone(DEFAUT);
 try { const o = JSON.parse(localStorage.getItem(CLE)); if (o && typeof o === 'object') S = fusion(o); } catch {}
-const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch {} };
+const ecrire = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch {} };
+let retour = null; /* état d'avant la dernière suppression, tant qu'on peut annuler */
+const sauver = () => { if (retour) { retour = null; $('#avis').hidden = true; } ecrire(); };
 
 /* ---------- Dates : toujours « AAAA-MM-JJ », calculées en UTC ---------- */
 const J = 864e5;
@@ -89,7 +91,14 @@ const enEur = x => x.dev === 'DH' ? x.m / S.taux : x.m;
 
 /* ---------- Petits éléments ---------- */
 let minuteur;
-const avis = t => { const a = $('#avis'); a.textContent = t; a.hidden = false; clearTimeout(minuteur); minuteur = setTimeout(() => a.hidden = true, 4500); };
+const avis = t => { retour = null; const a = $('#avis'); a.textContent = t; a.hidden = false; clearTimeout(minuteur); minuteur = setTimeout(() => a.hidden = true, 4500); };
+/* Message avec « Annuler » : remet tout comme avant l'action. */
+function annulable(t, avant, j) {
+  avis(t); retour = {avant, j};
+  const b = document.createElement('button'); b.textContent = 'Annuler'; b.dataset.annuler = 1; $('#avis').append(b);
+  clearTimeout(minuteur); minuteur = setTimeout(() => { $('#avis').hidden = true; retour = null; }, 9000);
+}
+function annuler() { if (!retour) return; const r = retour; S = fusion(JSON.parse(r.avant)); jSel = r.j; sauver(); apparence(); refaire(); avis('C’est annulé.'); }
 const ic = d => `<svg class="ic" aria-hidden="true"><path d="${d}"/></svg>`;
 const COEUR = 'M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-2.500A4.500 4.500 0 0 1 20 9c0 6-8 11-8 11z', CROIX = 'M6 6l12 12M18 6 6 18', HAUTE = 'M6 14l6-6 6 6', BASSE = 'M6 10l6 6 6-6';
 const choix = (id, v, o) => `<select id="${id}">${o.map(([a, b]) => `<option value="${a}"${String(a) === String(v) ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
@@ -244,7 +253,7 @@ function verifier() {
   const p = calcul(d);
   for (const k of CINQ) if (S.prieres[k]) for (const av of new Set([+S.avance, 0])) {
     const t = p[k] - av * 6e4, id = `${d}-${k}-${av ? 'avant' : 'heure'}`;
-    if (n >= t && n < t + 3 * 6e4 && !S.vus.includes(id)) { S.vus = [...S.vus, id].slice(-20); sauver(); notifier(av ? `${NOMS[k]} dans ${Math.max(1, Math.round((p[k] - n) / 6e4))} min` : `C’est l’heure de ${NOMS[k]}`, `${S.ville}, ${hm(p[k])}`, id, !av); }
+    if (n >= t && n < t + 3 * 6e4 && !S.vus.includes(id)) { S.vus = [...S.vus, id].slice(-20); ecrire(); notifier(av ? `${NOMS[k]} dans ${Math.max(1, Math.round((p[k] - n) / 6e4))} min` : `C’est l’heure de ${NOMS[k]}`, `${S.ville}, ${hm(p[k])}`, id, !av); }
   }
 }
 
@@ -252,14 +261,19 @@ function verifier() {
 const VUES = {famille, carte: CARTE.html, programme, lieux, excursions, table, parler, etapes, listes, budget, depenses, vols, pratique, urgences, prieres, reglages};
 const GROUPES = {
   lieux: [['lieux', 'Lieux'], ['carte', 'Carte'], ['excursions', 'Excursions'], ['table', 'À table'], ['parler', 'Parler']],
-  etapes: [['etapes', 'Étapes'], ['famille', 'Famille'], ['listes', 'Listes'], ['budget', 'Budget'], ['depenses', 'Dépenses'], ['vols', 'Vols'], ['pratique', 'Pratique'], ['urgences', 'Urgences']]
+  etapes: [['etapes', 'À faire', [['etapes', 'Étapes'], ['listes', 'Listes'], ['famille', 'Famille']]], ['budget', 'Argent', [['budget', 'Budget'], ['depenses', 'Dépenses'], ['vols', 'Vols']]], ['pratique', 'Infos', [['pratique', 'Pratique'], ['urgences', 'Urgences']]]]
 };
+const derniere = {}; /* dernière page ouverte dans chaque partie de « Préparer » */
+const dedans = (x, v) => x[0] === v || (x[2] || []).some(y => y[0] === v);
 let vue = '';
 function aller(haut) {
   const h = location.hash.slice(1), v = VUES[h] ? h : 'accueil'; vue = v;
   $('#v-accueil').hidden = v !== 'accueil'; $('#v-vue').hidden = v === 'accueil';
-  const g = Object.keys(GROUPES).find(k => GROUPES[k].some(x => x[0] === v));
-  $('#soustabs').innerHTML = g ? `<div>${GROUPES[g].map(x => `<button data-go="${x[0]}"${x[0] === v ? ' aria-current="page"' : ''}>${x[1]}</button>`).join('')}</div>` : '';
+  const g = Object.keys(GROUPES).find(k => GROUPES[k].some(x => dedans(x, v)));
+  $('#soustabs').innerHTML = g ? `<div>${GROUPES[g].map(x => `<button data-go="${derniere[x[0]] || x[0]}"${dedans(x, v) ? ' aria-current="page"' : ''}>${x[1]}</button>`).join('')}</div>` : '';
+  const partie = g && GROUPES[g].find(x => x[2] && dedans(x, v)); if (partie) derniere[partie[0]] = v;
+  $('#sous2').hidden = !partie;
+  $('#sous2').innerHTML = partie ? partie[2].map(x => `<button data-go="${x[0]}"${x[0] === v ? ' aria-current="page"' : ''}>${x[1]}</button>`).join('') : '';
   $('#soustabs').hidden = !g;
   document.querySelectorAll('nav a').forEach(a => { const c = a.hash.slice(1); c === v || c === g ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   CARTE.fermer();
@@ -269,18 +283,21 @@ function aller(haut) {
   if (haut) scrollTo(0, 0);
   for (const s of ['#soustabs [aria-current]', '#jours [aria-current]']) { const e = $(s); if (e) e.parentElement.scrollLeft = e.offsetLeft - e.parentElement.offsetLeft - e.parentElement.clientWidth / 2 + 40; }
 }
-const refaire = () => aller(false);
+const refaire = () => {
+  const a = document.activeElement, s = a?.id ? '#' + CSS.escape(a.id) : a?.dataset?.coche ? `[data-coche="${CSS.escape(a.dataset.coche)}"]` : '';
+  aller(false); if (s) document.querySelector(`#v-vue:not([hidden]) ${s}`)?.focus({preventScroll: true});
+};
 function apparence() { if (S.theme !== 'auto') document.documentElement.dataset.theme = S.theme; else if (!apercu) delete document.documentElement.dataset.theme; document.documentElement.classList.toggle('grand', !!S.grand); }
 
 const echange = k => { const a = jour(jSel), b = jour(jSel + k), na = S.notes[jSel], nb = S.notes[jSel + k]; S.jours[jSel] = structuredClone(b); S.jours[jSel + k] = structuredClone(a); S.notes[jSel] = nb || ''; S.notes[jSel + k] = na || ''; jSel += k; };
-let sur = 0;
+const DEFAIRE = {avant: 'Journées échangées.', apres: 'Journées échangées.', origine: 'Proposition de départ remise.', bud0: 'Estimations remises.', coller: 'Données restaurées. Réactivez les notifications.', zero: 'Tout a été effacé.'};
 const ACTIONS = {
   avant: () => echange(-1), apres: () => echange(1), origine: () => { delete S.jours[jSel]; },
   voyageur: () => { S.famille.push({id: 'v' + Date.now(), n: '', a: '', p: ''}); },
   bud0: () => { S.budget = {}; },
   copier: async () => { const t = JSON.stringify({...S, vus: []}); $('#sauv').value = t; try { await navigator.clipboard.writeText(t); avis('Données copiées.'); } catch { $('#sauv').select(); avis('Copiez le texte sélectionné.'); } return false; },
-  coller: () => { try { const o = JSON.parse($('#sauv').value); if (!o || !/^\d{4}-\d\d-\d\d$/.test(o.depart) || !/^\d{4}-\d\d-\d\d$/.test(o.retour) || !VILLES[o.ville] || (o.famille && (!Array.isArray(o.famille) || !o.famille.length))) throw 0; S = fusion(o); S.notif = false; jSel = mSel = null; apparence(); avis('Données restaurées. Réactivez les notifications sur ce téléphone.'); } catch { avis('Ce texte n’est pas une sauvegarde valide. Copiez-la en entier.'); return false; } },
-  zero: () => { if (Date.now() - sur > 5000) { sur = Date.now(); avis('Touchez encore « Tout effacer » pour confirmer.'); return false; } S = structuredClone(DEFAUT); jSel = mSel = null; apparence(); avis('Tout a été remis à zéro.'); },
+  coller: () => { try { const o = JSON.parse($('#sauv').value); if (!o || !/^\d{4}-\d\d-\d\d$/.test(o.depart) || !/^\d{4}-\d\d-\d\d$/.test(o.retour) || !VILLES[o.ville] || (o.famille && (!Array.isArray(o.famille) || !o.famille.length))) throw 0; S = fusion(o); S.notif = false; jSel = mSel = null; apparence(); } catch { avis('Ce texte n’est pas une sauvegarde valide. Copiez-la en entier.'); return false; } },
+  zero: () => { S = structuredClone(DEFAUT); jSel = mSel = null; apparence(); },
   notif1: async () => { if (!('Notification' in window)) { avis('Ajoutez d’abord le site à l’écran d’accueil.'); return false; } const p = await Notification.requestPermission(); S.notif = p === 'granted'; avis(S.notif ? 'Notifications activées.' : 'Autorisation refusée par le téléphone.'); },
   notif0: () => { S.notif = false; avis('Notifications désactivées.'); },
   essai: () => { const s = suivante(); notifier('Essai réussi', `Prochaine prière : ${NOMS[s.k]} à ${hm(s.t)}`, 'essai'); return false; },
@@ -289,6 +306,8 @@ const ACTIONS = {
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.annuler) return annuler();
+  const avant = JSON.stringify(S), jAvant = jSel;
   if (d.go) { location.hash = d.go; return; }
   if (d.type || d.zone || d.carte || d.point) return CARTE.clic(b);
   if (d.voir) { CARTE.seul(d.voir); location.hash = 'carte'; return; }
@@ -303,6 +322,8 @@ document.addEventListener('click', async e => {
   else if (d.a) { if (await ACTIONS[d.a]() === false) return; }
   else return;
   sauver(); refaire();
+  const t = d.sup ? 'Activité retirée.' : d.supl ? 'Ligne retirée.' : d.supv ? 'Voyageur retiré.' : d.supd ? 'Dépense supprimée.' : DEFAIRE[d.a];
+  if (t) annulable(t, avant, jAvant);
 });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, v = i => $('#' + i).value.trim(), id = 'x' + Date.now();
