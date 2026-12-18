@@ -14,7 +14,8 @@ Pour l'adhân : ajouter un fichier `adhan.mp3` à la racine, puis choisir « Adh
 ## Modifier
 - `donnees.js` : lieux, programme, listes, phrases, prix.
 - `app.js` : fonctionnement.
-- À chaque mise à jour, changer le numéro de version (`tanger-2`, puis `tanger-3`…) dans `sw.js`.
+- À chaque mise à jour, augmenter le numéro dans `sw.js` (`tanger-4`) et les `?v=4` à la fin d'`index.html`.
+- `carte.js` : carte des lieux (données OpenStreetMap).
 
 Les prénoms se saisissent dans l'appli (Préparer > Famille) et restent sur le téléphone.
 Ne pas écrire de prénom, de numéro de passeport ou de réservation dans ces fichiers : le site est public.
