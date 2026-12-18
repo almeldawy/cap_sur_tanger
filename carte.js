@@ -107,7 +107,7 @@ const CARTE = (() => {
       carte = L.map('plan', {scrollWheelZoom: false}).setView([la, lo], zm);
       if (!o.apercu) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, crossOrigin: true, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(carte);
       calque = L.layerGroup().addTo(carte);
-      const g = () => $('#plan')?.classList.toggle('loin', carte.getZoom() < 16), $('#plan')?.classList.toggle('ville', carte.getZoom() < 14); carte.on('zoomend', g); g();
+      const g = () => { const e = $('#plan'); if (!e) return; e.classList.toggle('loin', carte.getZoom() < 16); e.classList.toggle('ville', carte.getZoom() < 14); }; carte.on('zoomend', g); g();
       carte.on('moveend', () => { if (!moi && $('#plan')) { clearTimeout(ouvrir.t); ouvrir.t = setTimeout(() => $('#plan') && trier(), 250); } });
     }
     charger();
