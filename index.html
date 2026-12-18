@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Cap sur Tanger</title>
-<meta name="claude:search" content="Carnet de voyage familial de Clichy-sous-Bois à Tanger. On y règle ses dates, son programme jour par jour, son budget, ses listes et ses dépenses, et on y consulte les horaires de prière avec rappels. Appli web blanche, bleu mer et rose bougainvillier, avec une illustration de la médina. Aussi : guide de voyage, planificateur de vacances, city guide Tanger.">
+<meta name="claude:search" content="Carnet de voyage familial de Clichy-sous-Bois à Tanger. On y règle ses dates, son programme jour par jour, son budget, ses listes et ses dépenses, et on y consulte les horaires de prière avec rappels et une carte des mosquées, toilettes, restaurants et monuments. Appli web blanche, bleu mer et rose bougainvillier, avec une illustration de la médina. Aussi : guide de voyage, planificateur de vacances, city guide Tanger.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Préparer et vivre notre voyage en famille à Tanger">
+<link rel="stylesheet" href="leaflet/leaflet.css">
 <meta name="theme-color" content="#0a5f78">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
@@ -40,7 +41,7 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;strok
 @media(min-width:720px){.titre .w{grid-template-columns:1fr auto;align-items:end}}
 .prochaine{background:var(--rosef);color:#fff}.prochaine .w{padding-block:16px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}.prochaine strong{font:600 1.7rem "Reem Kufi",sans-serif}.prochaine a{color:#fff;font-weight:600}
 </style>
-<header class="haut"><div><b>Cap sur Tanger</b><span><button class="i" data-go="urgences" aria-label="Urgences"><svg class="ic"><path d="M12 8v5M12 17h0M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></button><button class="i" data-go="reglages" aria-label="Réglages"><svg class="ic"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button></span></div></header>
+<header class="haut"><div><b>Cap sur Tanger</b><span><button class="i" data-go="urgences" aria-label="Urgences"><svg class="ic"><path d="M12 8v5M12 17h0M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></button><button class="i" data-go="reglages" aria-label="Réglages"><svg class="ic"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-2.91-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.090 14H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.080-2.910l-.06-.06a2 2 0 1 1 2.830-2.830l.06.06A1.650 1.650 0 0 0 10 3.090V3a2 2 0 0 1 4 0v.09a1.650 1.650 0 0 0 2.910 1.080l.06-.06a2 2 0 1 1 2.830 2.830l-.06.06A1.650 1.650 0 0 0 20.910 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.510 1z"/></svg></button></span></div></header>
 <main>
 <section id="v-accueil">
 <div id="hero"><svg id="scene" viewBox="0 0 1200 600" preserveAspectRatio="xMaxYMax slice" role="img" aria-label="Tanger et son détroit, avec la médina blanche et un ferry">
@@ -71,6 +72,10 @@ nav{position:fixed;inset:auto 0 0;z-index:9;background:var(--bg);border-top:1px 
 .filtres{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px}.filtres button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--pale);font-weight:600}.filtres [aria-pressed=true]{background:var(--mer);color:#fff}
 .lieu{border-top:3px solid var(--mer);padding-top:12px}.lieu h3{flex:1}.lieu .i[aria-pressed=true]{color:var(--rose)}.lieu .i[aria-pressed=true] svg{fill:currentColor}.faits{margin:8px 0;padding:0;list-style:none;font-size:.94rem}
 .carte svg{display:block;width:100%;height:auto;border-radius:12px}.sea{fill:light-dark(#8fd0dc,#0d5468)}.land{fill:light-dark(#f7efdc,#264a45)}.carte text{font:600 23px Figtree,sans-serif;fill:var(--ink)}.carte .mer{font:600 25px "Reem Kufi",sans-serif;fill:light-dark(#0a5f78,#a9e3ee)}
+#plan{height:min(68vh,560px);border-radius:12px;background:light-dark(#8fd0dc,#0d5468);z-index:0;isolation:isolate;font:inherit}#plan .leaflet-popup-content{font:1rem/1.5 Figtree,sans-serif;color:#0c2b35}#plan .leaflet-popup-content a{color:#0a5f78;font-weight:700}#plan .leaflet-bar a{width:44px;height:44px;line-height:44px;color:#0c2b35;background:#fff}
+.pt{border-radius:50%;border:2px solid #fff;display:grid;place-items:center;box-shadow:0 1px 3px #0007}.pt svg,.types svg,#c-liste i svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.pt-mosquee{background:#0a7a52}.pt-wc{background:#1f5fc4}.pt-resto{background:#cf1f63}.pt-monument{background:#8a5200}.loin .pt-resto{scale:.5}.loin .pt-resto svg{display:none}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin-bottom:12px}.types button{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border:2px solid var(--c);border-radius:10px;background:var(--bg);font-weight:600;font-size:.94rem;text-align:left}.types span{flex:1}.types i,#c-liste i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);display:grid;place-items:center}.types [aria-pressed=false]{opacity:.55;border-color:var(--trait)}
+#c-liste{list-style:none;padding:0;margin:10px 0}#c-liste li{display:flex;gap:12px;align-items:center;border-top:1px solid var(--trait);padding:8px 0}#c-liste span{flex:1}#c-liste button{display:block;border:0;background:none;padding:4px 0;min-height:32px;font-weight:600;text-align:left}#c-liste small{display:block}#c-liste a{padding:10px 0;font-weight:600;flex:none}
 .coche{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--trait);font-weight:400;font-size:1rem}.coche:has(:checked) span{text-decoration:line-through;color:var(--dim)}.coche span{flex:1}
 .jauge{height:12px;border-radius:6px;background:var(--pale);overflow:hidden;margin:8px 0}.jauge i{display:block;height:100%;background:var(--rosef)}
 .grosse{font:600 clamp(2.4rem,10vw,3.8rem)/1 "Reem Kufi",sans-serif;font-variant-numeric:tabular-nums}
@@ -94,6 +99,8 @@ nav{position:fixed;inset:auto 0 0;z-index:9;background:var(--bg);border-top:1px 
 </div></nav>
 <div id="avis" role="status" hidden></div>
 <script src="donnees.js"></script>
+<script src="leaflet/leaflet.js"></script>
+<script src="carte.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

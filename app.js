@@ -113,7 +113,7 @@ function accueil() {
   const dep = S.depenses.reduce((a, x) => a + enEur(x), 0);
   const clichy = new Date().toLocaleTimeString('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit'});
   $('#ac').innerHTML = `<div class="deux"><div><h2>À faire maintenant</h2>${reste.length ? reste.map(e => coche(e.id, `<b>${esc(e.n)}</b><br>${esc(e.t)}<br><small>Avant le ${court(plus(S.depart, -e.j))}</small>`)).join('') : '<p>Toutes les étapes sont faites. Bon voyage !</p>'}<p><a href="#etapes">Voir toutes les étapes</a></p></div>
-  <div><h2>${j ? 'Aujourd’hui : ' : ''}${esc(jour(j).n)}</h2><p class="dim">${long(plus(S.depart, j))}</p>${frise(j, true)}<p><a href="#programme">Ouvrir le programme</a></p></div></div>
+  <div><h2>${j ? 'Aujourd’hui : ' : ''}${esc(jour(j).n)}</h2><p class="dim">${long(plus(S.depart, j))}</p>${frise(j, true)}<p><a href="#programme">Ouvrir le programme</a></p><p><a class="b" href="#carte">Carte : mosquées, WC, restaurants</a></p></div></div>
   <div class="deux" style="margin-top:36px"><div><h2>Budget prévu</h2><p class="grosse">${eur(b.t)}</p><div class="jauge"><i style="width:${Math.min(100, dep / b.t * 100)}%"></i></div><p>${eur(dep)} déjà dépensés. Le montant prévu repose sur des estimations à ajuster. <a href="#budget">Ajuster</a></p></div>
   <div><h2>Deux horloges</h2><p>Tanger <span class="grosse" id="h1">${heureMaroc()}</span></p><p>Clichy-sous-Bois <b id="h2">${clichy}</b></p></div></div>`;
 }
@@ -189,7 +189,7 @@ function prieres() {
   const d = aujMaroc(), p = calcul(d), s = suivante(); mSel ||= S.depart.slice(0, 7);
   const [a, m] = mSel.split('-').map(Number), n = new Date(Date.UTC(a, m, 0)).getUTCDate();
   return `<div class="deux"><div class="cadran"><h2>${esc(S.ville)}</h2><p>${long(d)}<br>${hegire(d)} <small style="color:inherit">(le Maroc peut différer d’un jour)</small></p><table>${Object.keys(NOMS).map(k => `<tr${k === s.k && p[k] === s.t ? ' class="now"' : ''}><td>${NOMS[k]}</td><td>${hm(p[k])}</td></tr>`).join('')}</table><p>Prochaine : ${NOMS[s.k]} dans <b id="rest">${dans(s.t - Date.now())}</b></p></div>
-  <div><h3 style="margin-top:18px">Rappels</h3><p>${apercu ? 'Les notifications ne marchent pas dans cet aperçu. Elles s’activent une fois le site en ligne.' : S.notif ? `Activés, ${+S.avance ? S.avance + ' min avant et ' : ''}à l’heure de la prière${S.sejour ? ', du ' + court(S.depart) + ' au ' + court(S.retour) : ''}.` : 'Désactivés pour l’instant.'}</p><p><a class="b r" href="#reglages">Régler les rappels</a></p><h3 style="margin-top:22px">Qibla</h3><p>À ${qibla()}° depuis le nord, soit presque plein est. Avec la boussole du téléphone, tournez-vous jusqu’à lire cet angle, loin des objets métalliques.</p><h3 style="margin-top:22px">Méthode</h3><p>Celle du ministère marocain des Habous : Fajr à 19°, Isha à 17°. Sur les jours de 2026 contrôlés, l’écart avec le calendrier officiel est d’une minute au plus. Sur place, suivez l’adhân de la mosquée.</p><p>${lien(G('mosquée Tanger'), 'Mosquées autour de moi')}</p></div></div>
+  <div><h3 style="margin-top:18px">Rappels</h3><p>${apercu ? 'Les notifications ne marchent pas dans cet aperçu. Elles s’activent une fois le site en ligne.' : S.notif ? `Activés, ${+S.avance ? S.avance + ' min avant et ' : ''}à l’heure de la prière${S.sejour ? ', du ' + court(S.depart) + ' au ' + court(S.retour) : ''}.` : 'Désactivés pour l’instant.'}</p><p><a class="b r" href="#reglages">Régler les rappels</a></p><h3 style="margin-top:22px">Qibla</h3><p>À ${qibla()}° depuis le nord, soit presque plein est. Avec la boussole du téléphone, tournez-vous jusqu’à lire cet angle, loin des objets métalliques.</p><h3 style="margin-top:22px">Méthode</h3><p>Celle du ministère marocain des Habous : Fajr à 19°, Isha à 17°. Sur les jours de 2026 contrôlés, l’écart avec le calendrier officiel est d’une minute au plus. Sur place, suivez l’adhân de la mosquée.</p><p><button class="b l" data-mosquees="1">Voir les mosquées sur la carte</button></p></div></div>
   <div class="row sp" style="margin-top:34px;flex-wrap:nowrap"><button class="i" data-mois="-1" aria-label="Mois précédent">${ic('M15 5l-7 7 7 7')}</button><h2 style="text-align:center;font-size:1.6rem">${new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString('fr-FR', {month: 'long', year: 'numeric', timeZone: 'UTC'})}</h2><button class="i" data-mois="1" aria-label="Mois suivant">${ic('M9 5l7 7-7 7')}</button></div>
   <div class="scroll"><table class="mois"><thead><tr><th>Jour</th><th>Fajr</th><th>Lever</th><th>Dhuhr</th><th>Asr</th><th>Magh.</th><th>Isha</th></tr></thead><tbody>${Array.from({length: n}, (_, i) => { const x = `${mSel}-${deux(i + 1)}`, q = calcul(x); return `<tr${enSejour(x) ? ' class="v"' : ''}><td>${fmt(x, {weekday: 'short'}).replace('.', '')} ${i + 1}</td>${Object.keys(NOMS).map(k => `<td>${hm(q[k])}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div><p class="dim">Les jours du voyage sont surlignés. Heures données à GMT${+S.utc ? '+1' : ''}.</p>`;
 }
@@ -249,9 +249,9 @@ function verifier() {
 }
 
 /* ---------- Navigation ---------- */
-const VUES = {famille, programme, lieux, excursions, table, parler, etapes, listes, budget, depenses, vols, pratique, urgences, prieres, reglages};
+const VUES = {famille, carte: CARTE.html, programme, lieux, excursions, table, parler, etapes, listes, budget, depenses, vols, pratique, urgences, prieres, reglages};
 const GROUPES = {
-  lieux: [['lieux', 'Lieux'], ['excursions', 'Excursions'], ['table', 'À table'], ['parler', 'Parler']],
+  lieux: [['lieux', 'Lieux'], ['carte', 'Carte'], ['excursions', 'Excursions'], ['table', 'À table'], ['parler', 'Parler']],
   etapes: [['etapes', 'Étapes'], ['famille', 'Famille'], ['listes', 'Listes'], ['budget', 'Budget'], ['depenses', 'Dépenses'], ['vols', 'Vols'], ['pratique', 'Pratique'], ['urgences', 'Urgences']]
 };
 let vue = '';
@@ -262,7 +262,9 @@ function aller(haut) {
   $('#soustabs').innerHTML = g ? `<div>${GROUPES[g].map(x => `<button data-go="${x[0]}"${x[0] === v ? ' aria-current="page"' : ''}>${x[1]}</button>`).join('')}</div>` : '';
   $('#soustabs').hidden = !g;
   document.querySelectorAll('nav a').forEach(a => { const c = a.hash.slice(1); c === v || c === g ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  CARTE.fermer();
   if (v === 'accueil') accueil(); else $('#vue').innerHTML = VUES[v]();
+  if (v === 'carte') CARTE.ouvrir({esc, apercu});
   if (v === 'budget') majBudget();
   if (haut) scrollTo(0, 0);
   for (const s of ['#soustabs [aria-current]', '#jours [aria-current]']) { const e = $(s); if (e) e.parentElement.scrollLeft = e.offsetLeft - e.parentElement.offsetLeft - e.parentElement.clientWidth / 2 + 40; }
@@ -288,6 +290,8 @@ const ACTIONS = {
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.go) { location.hash = d.go; return; }
+  if (d.type || d.zone || d.carte || d.point) return CARTE.clic(b);
+  if (d.mosquees) { CARTE.seul('mosquee'); location.hash = 'carte'; return; }
   if (d.jour) jSel = +d.jour;
   else if (d.sup) modifier(jSel).a.splice(+d.sup, 1);
   else if (d.fav) { S.favoris = S.favoris.includes(d.fav) ? S.favoris.filter(x => x !== d.fav) : [...S.favoris, d.fav]; sauver(); if (cat === 'Favoris') $('#liste').innerHTML = listeLieux(); else b.setAttribute('aria-pressed', S.favoris.includes(d.fav)); return; }
